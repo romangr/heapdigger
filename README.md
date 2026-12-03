@@ -14,7 +14,9 @@ Analyzer (MAT) core as its engine — behind an engine interface, so the engine 
 
 ## Install
 
-Requires Java 21+ (macOS or Linux).
+Requires Java 21+. Runs on macOS and Linux. The test suite also passes on Windows (CI), but it hasn't been used there
+in practice yet. On Windows, `bin\heapdigger.bat` runs through `cmd.exe`, which strips an unquoted `^` from
+arguments: put regex filters in double quotes, e.g. `--filter "^com\.example"`.
 
 The latest build of `main` is published as the [continuous release](https://github.com/romangr/heapdigger/releases/tag/continuous)
 (replaced on every push, not a stable release):
