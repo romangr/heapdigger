@@ -64,7 +64,9 @@ class TriageTest {
                     }
                     double matAvg = (double) m[1] / m[0];
                     double ourAvg = (double) o.estimatedBytes() / o.count();
-                    assertEquals(matAvg, ourAvg, matAvg * 0.05, scenario + " average shallow size of " + cls);
+                    // the unreachable objects MAT drops (see above) shift the average for JDK classes slightly
+                    double tolerance = cls.startsWith("net.romangr.heapdigger.fixtures.") ? 0.05 : 0.10;
+                    assertEquals(matAvg, ourAvg, matAvg * tolerance, scenario + " average shallow size of " + cls);
                 }
                 // triage includes objects not reachable from GC roots, which MAT discards by default
                 assertTrue(t.objects() >= s.info().objectCount(), scenario + " object count");

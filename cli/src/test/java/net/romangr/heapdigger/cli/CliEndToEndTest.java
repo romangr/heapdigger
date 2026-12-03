@@ -148,12 +148,13 @@ class CliEndToEndTest {
 
     @Test
     void pagingProducesNextCommand() throws Exception {
-        Result r = heapdigger("histogram", session, "--filter", "^net\\.romangr\\.heapdigger\\.", "--limit", "2");
+        // no "^" in the regex: cmd.exe, which runs the Windows .bat launcher, treats it as an escape character
+        Result r = heapdigger("histogram", session, "--filter", "net\\.romangr\\.heapdigger\\.", "--limit", "2");
         assertEquals(0, r.exit(), r.raw());
         JsonNode page = r.json().path("page");
         assertEquals(2, page.path("limit").asInt());
         assertTrue(page.path("total").asInt() > 2);
-        assertEquals("heapdigger histogram " + session + " --filter '^net\\.romangr\\.heapdigger\\.' --limit 2 --offset 2", page.path("next").asText());
+        assertEquals("heapdigger histogram " + session + " --filter 'net\\.romangr\\.heapdigger\\.' --limit 2 --offset 2", page.path("next").asText());
     }
 
     @Test
