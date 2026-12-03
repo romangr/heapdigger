@@ -22,7 +22,7 @@ class SkillInstallerTest {
     Path project;
 
     SkillInstaller installer(String version) {
-        return new SkillInstaller(home, version, "/opt/hd/bin/hd");
+        return new SkillInstaller(home, version, "/opt/heapdigger/bin/heapdigger");
     }
 
     private static String result(List<Map<String, Object>> r, int i) {
@@ -66,8 +66,8 @@ class SkillInstallerTest {
         assertEquals("installed", result(inst.install(locs, false), 0));
         String skill = Files.readString(locs.get(0).dir().resolve("SKILL.md"));
         assertTrue(skill.startsWith("---\nname: heap-dump\n"), "frontmatter must stay first");
-        assertTrue(skill.contains("Installed by hd 0.1.0"));
-        assertTrue(skill.contains("`/opt/hd/bin/hd`"));
+        assertTrue(skill.contains("Installed by heapdigger 0.1.0"));
+        assertTrue(skill.contains("`/opt/heapdigger/bin/heapdigger`"));
         assertEquals("installed", inst.status(locs.get(0)).state());
         assertEquals("unchanged", result(inst.install(locs, false), 0));
     }

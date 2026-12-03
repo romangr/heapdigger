@@ -1,5 +1,6 @@
 package net.romangr.heapdigger.daemon;
 
+import net.romangr.heapdigger.protocol.Product;
 import net.romangr.heapdigger.analysis.Heap;
 import net.romangr.heapdigger.analysis.Limits;
 import net.romangr.heapdigger.analysis.Page;
@@ -75,7 +76,7 @@ final class Commands {
                 }
                 case "triage" -> triage(r);
                 case "info", "histogram", "dominators", "object", "refs", "path-to-roots", "instances", "threads", "detect", "oql" -> query(r);
-                default -> throw new HdException(ErrorCode.INVALID_ARGUMENT, "unknown command " + r.cmd());
+                default -> throw new ApiException(ErrorCode.INVALID_ARGUMENT, "unknown command " + r.cmd());
             };
         } catch (Throwable t) {
             return Errors.toResponse(t);
@@ -117,8 +118,8 @@ final class Commands {
     private Response sessionResponse(Session s) {
         Map<String, Object> d = s.describe();
         return switch (s.state()) {
-            case INDEXING -> Response.ok(sessions.engine().id(), d, null, List.of("hd wait " + s.id()));
-            case READY -> Response.ok(sessions.engine().id(), d, null, List.of("hd info " + s.id(), "hd detect " + s.id()));
+            case INDEXING -> Response.ok(sessions.engine().id(), d, null, List.of(Product.CMD + "wait " + s.id()));
+            case READY -> Response.ok(sessions.engine().id(), d, null, List.of(Product.CMD + "info " + s.id(), Product.CMD + "detect " + s.id()));
             case FAILED -> Response.error(ErrorCode.valueOf(String.valueOf(d.get("error_code"))),
                     "opening " + s.dump() + " failed: " + d.get("error"), d);
             case CLOSED -> Response.error(ErrorCode.SESSION_NOT_FOUND, "session " + s.id() + " was closed", d);
@@ -130,14 +131,14 @@ final class Commands {
     private Response triage(Request r) {
         Path dump = Path.of(require(r, "dump")).toAbsolutePath().normalize();
         if (!java.nio.file.Files.isRegularFile(dump)) {
-            throw new HdException(ErrorCode.FILE_NOT_FOUND, "no such file: " + dump);
+            throw new ApiException(ErrorCode.FILE_NOT_FOUND, "no such file: " + dump);
         }
         Limits limits = limits(r);
         Job job = jobs.submit("triage " + dump.getFileName(), j -> {
             try {
                 TriageResult t = Triage.run(dump, Triage.Options.defaults(), j::progress, j.cancel());
                 return Response.ok("hprof-stream", TriageView.of(t, limits), pageInfo(t.classes().size(), limits),
-                        List.of("hd open " + dump));
+                        List.of(Product.CMD + "open " + dump));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
@@ -155,7 +156,7 @@ final class Commands {
             try {
                 Heap heap = s.heap();
                 if (heap == null) {
-                    throw new HdException(ErrorCode.SESSION_NOT_FOUND, "session " + s.id() + " was closed");
+                    throw new ApiException(ErrorCode.SESSION_NOT_FOUND, "session " + s.id() + " was closed");
                 }
                 return runQuery(r, s.id(), heap, engine, j);
             } finally {
@@ -172,8 +173,8 @@ final class Commands {
         switch (r.cmd()) {
             case "info" -> {
                 var info = InfoView.summary(heap, red, cancel);
-                List<String> hints = new ArrayList<>(List.of("hd detect " + sid, "hd dominators " + sid));
-                if (!info.topRetainers().isEmpty()) hints.add("hd path-to-roots " + sid + " " + info.topRetainers().get(0).addr());
+                List<String> hints = new ArrayList<>(List.of(Product.CMD + "detect " + sid, Product.CMD + "dominators " + sid));
+                if (!info.topRetainers().isEmpty()) hints.add(Product.CMD + "path-to-roots " + sid + " " + info.topRetainers().get(0).addr());
                 return Response.ok(engine, info, null, hints);
             }
             case "histogram" -> {
@@ -182,9 +183,9 @@ final class Commands {
                 var res = HistogramView.compute(heap, by, pattern(r.str("filter")), sort, limits, job::progress, cancel);
                 List<String> hints = new ArrayList<>();
                 if (by == HistogramView.By.CLASS && !res.rows().items().isEmpty()) {
-                    hints.add("hd instances " + sid + " " + res.rows().items().get(0).name() + " --sort retained");
+                    hints.add(Product.CMD + "instances " + sid + " " + res.rows().items().get(0).name() + " --sort retained");
                 }
-                if (sort != HistogramView.Sort.RETAINED) hints.add("hd histogram " + sid + " --sort retained   (slower: visits every object)");
+                if (sort != HistogramView.Sort.RETAINED) hints.add(Product.CMD + "histogram " + sid + " --sort retained   (slower: visits every object)");
                 return Response.ok(engine, res, pageInfo(res.rows()), hints);
             }
             case "dominators" -> {
@@ -194,10 +195,10 @@ final class Commands {
                 List<String> hints = new ArrayList<>();
                 if (res.rows() != null && !res.rows().items().isEmpty()) {
                     String top = res.rows().items().get(0).addr();
-                    hints.add("hd dominators " + sid + " --root " + top);
-                    hints.add("hd path-to-roots " + sid + " " + top);
+                    hints.add(Product.CMD + "dominators " + sid + " --root " + top);
+                    hints.add(Product.CMD + "path-to-roots " + sid + " " + top);
                 } else if (res.groups() != null && !res.groups().items().isEmpty()) {
-                    hints.add("hd object " + sid + " " + res.groups().items().get(0).largestAddr());
+                    hints.add(Product.CMD + "object " + sid + " " + res.groups().items().get(0).largestAddr());
                 }
                 return Response.ok(engine, res, pageInfo(res.rows() != null ? res.rows() : res.groups()), hints);
             }
@@ -205,14 +206,14 @@ final class Commands {
                 long a = Addresses.parse(require(r, "addr"));
                 var res = ObjectInspector.inspect(heap, a, !r.bool("no_fields"), limits, red);
                 return Response.ok(engine, res, res.elements() == null ? null : pageInfo(res.elements()),
-                        List.of("hd path-to-roots " + sid + " " + Addresses.hex(a), "hd refs " + sid + " " + Addresses.hex(a) + " --in",
-                                "hd dominators " + sid + " --root " + Addresses.hex(a)));
+                        List.of(Product.CMD + "path-to-roots " + sid + " " + Addresses.hex(a), Product.CMD + "refs " + sid + " " + Addresses.hex(a) + " --in",
+                                Product.CMD + "dominators " + sid + " --root " + Addresses.hex(a)));
             }
             case "refs" -> {
                 long a = Addresses.parse(require(r, "addr"));
                 var dir = enumArg(r, "direction", RefsView.Direction.class, RefsView.Direction.OUT);
                 var res = RefsView.refs(heap, a, dir, limits, red, cancel);
-                return Response.ok(engine, res, pageInfo(res.refs()), List.of("hd path-to-roots " + sid + " " + Addresses.hex(a)));
+                return Response.ok(engine, res, pageInfo(res.refs()), List.of(Product.CMD + "path-to-roots " + sid + " " + Addresses.hex(a)));
             }
             case "path-to-roots" -> {
                 long a = Addresses.parse(require(r, "addr"));
@@ -226,7 +227,7 @@ final class Commands {
                 List<String> hints = new ArrayList<>();
                 if (!res.paths().isEmpty()) {
                     var path = res.paths().get(0).path();
-                    if (path.size() > 1) hints.add("hd object " + sid + " " + path.get(1).obj().addr());
+                    if (path.size() > 1) hints.add(Product.CMD + "object " + sid + " " + path.get(1).obj().addr());
                 }
                 return Response.ok(engine, res, null, hints);
             }
@@ -236,8 +237,8 @@ final class Commands {
                 List<String> hints = new ArrayList<>();
                 if (!res.instances().items().isEmpty()) {
                     String top = res.instances().items().get(0).addr();
-                    hints.add("hd path-to-roots " + sid + " " + top);
-                    hints.add("hd object " + sid + " " + top);
+                    hints.add(Product.CMD + "path-to-roots " + sid + " " + top);
+                    hints.add(Product.CMD + "object " + sid + " " + top);
                 }
                 return Response.ok(engine, res, pageInfo(res.instances()), hints);
             }
@@ -245,7 +246,7 @@ final class Commands {
                 var res = ThreadsView.list(heap, r.str("thread"), r.bool("with_locals"), limits, red, cancel);
                 List<String> hints = new ArrayList<>();
                 if (r.str("thread") == null && !res.threads().items().isEmpty()) {
-                    hints.add("hd threads " + sid + " --thread \"" + res.threads().items().get(0).name() + "\" --with-locals");
+                    hints.add(Product.CMD + "threads " + sid + " --thread \"" + res.threads().items().get(0).name() + "\" --with-locals");
                 }
                 return Response.ok(engine, res, pageInfo(res.threads()), hints);
             }
@@ -253,10 +254,10 @@ final class Commands {
                 var report = Detectors.run(new DetectContext(heap, cancel, job::progress), r.list("only"));
                 List<Finding> findings = report.findings().stream().map(f -> new Finding(f.detector(), f.severity(),
                         f.title(), f.explanation(), f.evidence(),
-                        f.next().stream().map(n -> n.replace("{session}", sid)).toList())).toList();
+                        f.next().stream().map(n -> Product.cmd(n.replace("{session}", sid))).toList())).toList();
                 List<String> hints = new ArrayList<>();
                 if (!findings.isEmpty()) hints.addAll(findings.get(0).next());
-                if (!report.ran().contains("dup-strings")) hints.add("hd detect " + sid + " --only dup-strings   (opt-in: reads every string)");
+                if (!report.ran().contains("dup-strings")) hints.add(Product.CMD + "detect " + sid + " --only dup-strings   (opt-in: reads every string)");
                 Map<String, Object> data = new LinkedHashMap<>();
                 data.put("ran", report.ran());
                 data.put("findings", findings);
@@ -267,7 +268,7 @@ final class Commands {
                 var res = OqlView.run(heap, require(r, "query"), limits, red, cancel);
                 return Response.ok(engine, res, pageInfo(res.rows()), null);
             }
-            default -> throw new HdException(ErrorCode.INVALID_ARGUMENT, "unknown command " + r.cmd());
+            default -> throw new ApiException(ErrorCode.INVALID_ARGUMENT, "unknown command " + r.cmd());
         }
     }
 
@@ -276,7 +277,7 @@ final class Commands {
     static String require(Request r, String key) {
         String v = r.str(key);
         if (v == null || v.isBlank()) {
-            throw new HdException(ErrorCode.INVALID_ARGUMENT, "missing argument: " + key);
+            throw new ApiException(ErrorCode.INVALID_ARGUMENT, "missing argument: " + key);
         }
         return v;
     }
@@ -284,7 +285,7 @@ final class Commands {
     static Limits limits(Request r) {
         int limit = r.integer("limit", Limits.DEFAULT_LIMIT);
         int offset = r.integer("offset", 0);
-        if (limit < 1 || offset < 0) throw new HdException(ErrorCode.INVALID_ARGUMENT, "limit must be >= 1 and offset >= 0");
+        if (limit < 1 || offset < 0) throw new ApiException(ErrorCode.INVALID_ARGUMENT, "limit must be >= 1 and offset >= 0");
         return new Limits(offset, limit);
     }
 
@@ -293,7 +294,7 @@ final class Commands {
         try {
             return Pattern.compile(regex);
         } catch (PatternSyntaxException e) {
-            throw new HdException(ErrorCode.INVALID_ARGUMENT, "invalid --filter regex: " + e.getDescription());
+            throw new ApiException(ErrorCode.INVALID_ARGUMENT, "invalid --filter regex: " + e.getDescription());
         }
     }
 
@@ -307,7 +308,7 @@ final class Commands {
             return Enum.valueOf(type, v.trim().toUpperCase(Locale.ROOT).replace('-', '_'));
         } catch (IllegalArgumentException e) {
             List<String> allowed = java.util.Arrays.stream(type.getEnumConstants()).map(c -> c.name().toLowerCase()).toList();
-            throw new HdException(ErrorCode.INVALID_ARGUMENT, "invalid " + key + " '" + v + "', expected one of " + allowed);
+            throw new ApiException(ErrorCode.INVALID_ARGUMENT, "invalid " + key + " '" + v + "', expected one of " + allowed);
         }
     }
 
@@ -342,7 +343,7 @@ final class Commands {
                     arrays, t.strings(), t.gcRoots(),
                     t.threads().stream().map(th -> new ThreadRow(Addresses.hex(th.address()), th.frames())).toList(),
                     t.elapsedMillis(),
-                    "streaming overview: sizes are estimates, retained sizes need hd open; counts include unreachable objects");
+                    "streaming overview: sizes are estimates, retained sizes need heapdigger open; counts include unreachable objects");
         }
     }
 }

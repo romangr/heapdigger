@@ -1,6 +1,7 @@
 package net.romangr.heapdigger.cli;
 
-import net.romangr.heapdigger.protocol.HdPaths;
+import net.romangr.heapdigger.protocol.Product;
+import net.romangr.heapdigger.protocol.HomePaths;
 import net.romangr.heapdigger.protocol.Request;
 import net.romangr.heapdigger.protocol.Response;
 import picocli.CommandLine;
@@ -17,11 +18,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
-/** The {@code hd} command line. Every command prints one JSON envelope (or a table with --format table). */
-@Command(name = "hd", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
+/** The {@code heapdigger} command line. Every command prints one JSON envelope (or a table with --format table). */
+@Command(name = Product.NAME, mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
         description = {"Java heap dump analyzer for agents and terminals (engine: Eclipse MAT core).",
                 "",
-                "Typical flow: hd open <dump> → hd wait <session> → hd info / detect / dominators / path-to-roots.",
+                "Typical flow: heapdigger open <dump> → heapdigger wait <session> → heapdigger info / detect / dominators / path-to-roots.",
                 "Output is JSON; addresses (0x…) from one command can be passed to the next."},
         subcommands = {Main.Triage.class, Main.Open.class, Main.Wait.class, Main.Sessions.class, Main.Close.class,
                 Main.Info.class, Main.Histogram.class, Main.Dominators.class, Main.ObjectCmd.class, Main.Refs.class,
@@ -38,7 +39,7 @@ public final class Main {
     static final class Version implements CommandLine.IVersionProvider {
         @Override
         public String[] getVersion() {
-            return new String[]{"hd " + version()};
+            return new String[]{Product.CMD + version()};
         }
     }
 
@@ -80,7 +81,7 @@ public final class Main {
 
     static final class WaitOpts {
         @Option(names = "--timeout", defaultValue = "8m",
-                description = "how long to wait for a result before returning a job id to `hd wait` on "
+                description = "how long to wait for a result before returning a job id to `heapdigger wait` on "
                         + "(e.g. 90s, 8m; default ${DEFAULT-VALUE}, below the agent's 10-minute command limit)")
         String timeout;
 
@@ -128,7 +129,7 @@ public final class Main {
 
         @Override
         public Integer call() {
-            DaemonClient client = new DaemonClient(HdPaths.fromEnvironment());
+            DaemonClient client = new DaemonClient(HomePaths.fromEnvironment());
             Response r = client.call(new Request(cmd(), args()), jvmOpts());
             return Output.print(Output.withNext(r, argv), output.format, output.compact, System.out);
         }
@@ -164,7 +165,7 @@ public final class Main {
     }
 
     @Command(name = "open", description = {"Open a dump. Returns at once with a session id while indexing runs in the "
-            + "background (minutes for large dumps): follow with `hd wait <session>`.",
+            + "background (minutes for large dumps): follow with `heapdigger wait <session>`.",
             "Fails with INSUFFICIENT_MEMORY if the estimate exceeds the daemon's -Xmx."})
     static final class Open extends Base {
         @Parameters(paramLabel = "<dump>") Path dump;
@@ -344,11 +345,11 @@ public final class Main {
             }
 
             DaemonClient client() {
-                return new DaemonClient(HdPaths.fromEnvironment());
+                return new DaemonClient(HomePaths.fromEnvironment());
             }
         }
 
-        @Command(name = "start", description = "Start the daemon (JVM options: -X…, then HD_JAVA_OPTS, then config, then automatic).")
+        @Command(name = "start", description = "Start the daemon (JVM options: -X…, then HEAPDIGGER_JAVA_OPTS, then config, then automatic).")
         static final class Start extends Sub {
             @Mixin JvmOpts jvm;
 
@@ -393,7 +394,7 @@ public final class Main {
                 DaemonClient c = client();
                 if (!c.isRunning()) {
                     return print(Response.ok(null, Map.of("running", false,
-                            "would_start_with", c.resolve(List.of())), null, List.of("hd daemon start")));
+                            "would_start_with", c.resolve(List.of())), null, List.of(Product.CMD + "daemon start")));
                 }
                 return print(c.send(new Request("status", Map.of())));
             }

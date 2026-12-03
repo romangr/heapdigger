@@ -1,6 +1,7 @@
 package net.romangr.heapdigger.daemon;
 
-import net.romangr.heapdigger.protocol.HdPaths;
+import net.romangr.heapdigger.protocol.Product;
+import net.romangr.heapdigger.protocol.HomePaths;
 import net.romangr.heapdigger.protocol.Json;
 import net.romangr.heapdigger.protocol.Request;
 import net.romangr.heapdigger.protocol.Response;
@@ -28,14 +29,14 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The analysis daemon: one per user (per HD_HOME), serving requests on a Unix socket until idle for too long.
+ * The analysis daemon: one per user (per HEAPDIGGER_HOME), serving requests on a Unix socket until idle for too long.
  */
 public final class Daemon {
 
     private final DaemonConfig config;
-    private final HdPaths paths;
+    private final HomePaths paths;
     private final ExecutorService workers = Executors.newCachedThreadPool(r -> {
-        Thread t = new Thread(r, "hd-worker");
+        Thread t = new Thread(r, Product.NAME + "-worker");
         t.setDaemon(true);
         return t;
     });
@@ -71,15 +72,15 @@ public final class Daemon {
         server.bind(UnixDomainSocketAddress.of(paths.socket()));
         Files.writeString(paths.daemonInfo(), Json.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(info()));
 
-        Thread acceptor = new Thread(this::acceptLoop, "hd-accept");
+        Thread acceptor = new Thread(this::acceptLoop, Product.NAME + "-accept");
         acceptor.start();
         ScheduledExecutorService idle = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "hd-idle");
+            Thread t = new Thread(r, Product.NAME + "-idle");
             t.setDaemon(true);
             return t;
         });
         idle.scheduleAtFixedRate(this::checkIdle, 10, 10, TimeUnit.SECONDS);
-        Runtime.getRuntime().addShutdownHook(new Thread(this::cleanup, "hd-shutdown"));
+        Runtime.getRuntime().addShutdownHook(new Thread(this::cleanup, Product.NAME + "-shutdown"));
         return true;
     }
 
@@ -146,7 +147,7 @@ public final class Daemon {
                 Thread.currentThread().interrupt();
             }
             System.exit(0);
-        }, "hd-exit");
+        }, Product.NAME + "-exit");
         t.start();
     }
 
@@ -169,9 +170,9 @@ public final class Daemon {
         m.put("pid", ProcessHandle.current().pid());
         m.put("started", started.toString());
         long max = Runtime.getRuntime().maxMemory();
-        m.put("xmx", System.getProperty("hd.xmx", net.romangr.heapdigger.analysis.Size.human(max)));
+        m.put("xmx", System.getProperty(Product.PROP_XMX, net.romangr.heapdigger.analysis.Size.human(max)));
         m.put("xmx_bytes", max);
-        m.put("xmx_source", System.getProperty("hd.xmx.source", "unknown"));
+        m.put("xmx_source", System.getProperty(Product.PROP_XMX_SOURCE, "unknown"));
         m.put("jvm_opts", ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
                 .filter(a -> a.startsWith("-X") || a.startsWith("-XX")).toList());
         m.put("engine", sessions.engine().id() + " " + sessions.engine().version());

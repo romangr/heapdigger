@@ -1,5 +1,6 @@
 package net.romangr.heapdigger.cli;
 
+import net.romangr.heapdigger.protocol.Product;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -26,7 +27,7 @@ import java.util.Set;
 final class SkillInstaller {
 
     static final String SKILL_NAME = "heap-dump";
-    static final String MARKER = ".hd-skill.properties";
+    static final String MARKER = Product.SKILL_MARKER;
     static final String RESOURCE = "/net/romangr/heapdigger/skill/SKILL.md";
 
     enum Target {
@@ -41,8 +42,8 @@ final class SkillInstaller {
     record Location(Set<Target> targets, Path dir) {}
 
     /**
-     * @param state not-installed, installed, outdated (older hd version), modified (SKILL.md edited after install),
-     *              foreign (a heap-dump folder not installed by hd)
+     * @param state not-installed, installed, outdated (older heapdigger version), modified (SKILL.md edited after install),
+     *              foreign (a heap-dump folder not installed by heapdigger)
      */
     record Status(List<String> targets, String path, String state, String installedVersion) {}
 
@@ -51,7 +52,7 @@ final class SkillInstaller {
     private final String launcher;
 
     /**
-     * @param launcher command to run hd with, written into the installed skill; null if unknown
+     * @param launcher command to run heapdigger with, written into the installed skill; null if unknown
      */
     SkillInstaller(Path home, String version, String launcher) {
         this.home = home;
@@ -117,7 +118,7 @@ final class SkillInstaller {
             Status before = status(loc);
             String action;
             if (before.state().equals("foreign") && !force) {
-                action = "skipped: folder exists and was not installed by hd (use --force to overwrite)";
+                action = "skipped: folder exists and was not installed by heapdigger (use --force to overwrite)";
             } else if (before.state().equals("modified") && !force) {
                 action = "skipped: SKILL.md was edited after installation (use --force to overwrite)";
             } else if (before.state().equals("installed") && sha256(Files.readAllBytes(loc.dir().resolve("SKILL.md"))).equals(sha256(content))) {
@@ -140,7 +141,7 @@ final class SkillInstaller {
             String action;
             switch (s.state()) {
                 case "not-installed" -> action = "not installed";
-                case "foreign" -> action = "skipped: not installed by hd";
+                case "foreign" -> action = "skipped: not installed by heapdigger";
                 case "modified" -> {
                     if (!force) {
                         action = "skipped: SKILL.md was edited after installation (use --force to remove)";
@@ -187,13 +188,13 @@ final class SkillInstaller {
     byte[] render() throws IOException {
         String base;
         try (InputStream in = SkillInstaller.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) throw new IOException("skill resource " + RESOURCE + " missing from the hd installation");
+            if (in == null) throw new IOException("skill resource " + RESOURCE + " missing from the heapdigger installation");
             base = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         StringBuilder sb = new StringBuilder(base.stripTrailing()).append("\n\n## Installation\n\n");
-        sb.append("Installed by hd ").append(version).append(". After upgrading hd, run `hd skill install` again.\n");
+        sb.append("Installed by heapdigger ").append(version).append(". After upgrading heapdigger, run `heapdigger skill install` again.\n");
         if (launcher != null) {
-            sb.append("If `hd` is not on PATH, run it as `").append(launcher).append("`.\n");
+            sb.append("If `heapdigger` is not on PATH, run it as `").append(launcher).append("`.\n");
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
@@ -204,7 +205,7 @@ final class SkillInstaller {
         p.setProperty("sha256", sha256(content));
         p.setProperty("targets", String.join(",", loc.targets().stream().map(Target::id).toList()));
         try (OutputStream out = Files.newOutputStream(loc.dir().resolve(MARKER))) {
-            p.store(out, "installed by hd skill install; remove with hd skill uninstall");
+            p.store(out, "installed by heapdigger skill install; remove with heapdigger skill uninstall");
         }
     }
 

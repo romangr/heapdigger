@@ -109,8 +109,8 @@ public final class CollectionsDetector implements Detector {
                             r.cls(), r.addr(), r.retained().human(), r.retained().pct(),
                             r.label() == null ? "" : " with " + r.label()),
                     new Finding.Evidence(List.of(r.addr()), 1, r.retained()),
-                    List.of("hd path-to-roots {session} " + r.addr(),
-                            "hd dominators {session} --root " + r.addr() + " --group-by class")));
+                    List.of("path-to-roots {session} " + r.addr(),
+                            "dominators {session} --root " + r.addr() + " --group-by class")));
             if (reported.size() >= 10) break;
         }
         for (var e : sparse.entrySet()) {
@@ -126,7 +126,7 @@ public final class CollectionsDetector implements Detector {
                                     + "that grew and was emptied but never shrunk.",
                             g.count, e.getKey(), (int) (SPARSE_FILL * 100), heap.size(g.wasted).human(), first.label()),
                     new Finding.Evidence(addrs, g.count, heap.size(g.wasted)),
-                    List.of("hd object {session} " + addrs.get(0), "hd path-to-roots {session} " + addrs.get(0))));
+                    List.of("object {session} " + addrs.get(0), "path-to-roots {session} " + addrs.get(0))));
         }
         return out;
     }

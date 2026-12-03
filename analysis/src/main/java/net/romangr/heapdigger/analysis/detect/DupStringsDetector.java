@@ -89,12 +89,12 @@ public final class DupStringsDetector implements Detector {
         return List.of(new Finding(id(), Finding.bySize(totalWaste, heap.usedHeap()),
                 String.format("%,d duplicate strings waste %s", copies, Size.human(totalWaste)),
                 String.format("%,d distinct contents occur at least %d times each, wasting %s in total. Largest: %s. "
-                                + "Contents are not shown; inspect a sample with hd object --show-values if needed. "
+                                + "Contents are not shown; inspect a sample with heapdigger object --show-values if needed. "
                                 + "Consider String.intern(), deduplication (-XX:+UseStringDeduplication with G1) or caching parsed values.%s",
                         dups.size(), MIN_COPIES, Size.human(totalWaste), top,
                         capped ? " Note: stopped after " + MAX_DISTINCT + " distinct strings; results are partial." : ""),
                 new Finding.Evidence(dups.stream().limit(5).map(d -> Addresses.hex(d[2])).toList(), copies, heap.size(totalWaste)),
-                List.of("hd path-to-roots {session} " + Addresses.hex(dups.get(0)[2]))));
+                List.of("path-to-roots {session} " + Addresses.hex(dups.get(0)[2]))));
     }
 
     /** 64-bit FNV-1a over the backing array (first 1 MiB) plus coder and length. */

@@ -1,7 +1,7 @@
 {
   "name": "heap-dump",
   "version": "0.1.0",
-  "description": "Analyze Java heap dumps (memory leaks, OutOfMemoryError, retained memory) with the hd CLI, an Eclipse MAT-based analyzer.",
+  "description": "Analyze Java heap dumps (memory leaks, OutOfMemoryError, retained memory) with the heapdigger CLI, an Eclipse MAT-based analyzer.",
   "license": "Apache-2.0",
   "keywords": [
     "java",
@@ -11,6 +11,6 @@
     "eclipse-mat"
   ],
   "author": {
-    "name": "The heap-dump-cli Authors"
+    "name": "The heapdigger Authors"
   }
 }

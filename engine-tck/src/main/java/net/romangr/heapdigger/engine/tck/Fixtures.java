@@ -3,15 +3,15 @@ package net.romangr.heapdigger.engine.tck;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Locates the generated fixture dumps (system property {@code hd.fixtures.dir}, set by the Gradle test task). */
+/** Locates the generated fixture dumps (system property {@code heapdigger.fixtures.dir}, set by the Gradle test task). */
 public final class Fixtures {
 
     private Fixtures() {}
 
     public static Path dir() {
-        String dir = System.getProperty("hd.fixtures.dir");
+        String dir = System.getProperty("heapdigger.fixtures.dir");
         if (dir == null) {
-            throw new IllegalStateException("system property hd.fixtures.dir is not set; run tests through Gradle");
+            throw new IllegalStateException("system property heapdigger.fixtures.dir is not set; run tests through Gradle");
         }
         return Path.of(dir);
     }

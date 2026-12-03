@@ -27,7 +27,7 @@ final class Errors {
     }
 
     static Response toResponse(Throwable t) {
-        if (t instanceof HdException h) {
+        if (t instanceof ApiException h) {
             return Response.error(h.code(), h.getMessage(), h.details());
         }
         if (t instanceof EngineException e) {

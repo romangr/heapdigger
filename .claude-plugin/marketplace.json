@@ -2,13 +2,13 @@
   "name": "heap-dump-cli",
   "description": "Java heap dump analysis for agents",
   "owner": {
-    "name": "The heap-dump-cli Authors"
+    "name": "The heapdigger Authors"
   },
   "plugins": [
     {
       "name": "heap-dump",
       "source": "./plugins/heap-dump",
-      "description": "Analyze Java heap dumps with the hd CLI (requires hd to be installed, see README)"
+      "description": "Analyze Java heap dumps with the heapdigger CLI (requires heapdigger to be installed, see README)"
     }
   ]
 }

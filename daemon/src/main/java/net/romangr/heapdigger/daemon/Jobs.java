@@ -1,5 +1,6 @@
 package net.romangr.heapdigger.daemon;
 
+import net.romangr.heapdigger.protocol.Product;
 import net.romangr.heapdigger.protocol.ErrorCode;
 import net.romangr.heapdigger.protocol.Response;
 
@@ -44,7 +45,7 @@ final class Jobs {
     Job get(String id) {
         Job j = jobs.get(id);
         if (j == null) {
-            throw new HdException(ErrorCode.JOB_NOT_FOUND, "no job " + id + " (results are kept for one hour)");
+            throw new ApiException(ErrorCode.JOB_NOT_FOUND, "no job " + id + " (results are kept for one hour)");
         }
         return j;
     }
@@ -57,7 +58,7 @@ final class Jobs {
         if (r != null) {
             return r;
         }
-        return Response.ok(null, job.describe(), null, List.of("hd wait " + job.id()));
+        return Response.ok(null, job.describe(), null, List.of(Product.CMD + "wait " + job.id()));
     }
 
     boolean anyRunning() {

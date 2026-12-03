@@ -1,4 +1,4 @@
-# heap-dump-cli (`hd`)
+# heapdigger — heap dump analyzer for Java applications
 
 [![build](https://github.com/romangr/heap-dump-cli/actions/workflows/build.yml/badge.svg)](https://github.com/romangr/heap-dump-cli/actions/workflows/build.yml)
 
@@ -20,30 +20,33 @@ The latest build of `main` is published as the [continuous release](https://gith
 (replaced on every push, not a stable release):
 
 ```bash
-curl -fsSL https://github.com/romangr/heap-dump-cli/releases/download/continuous/hd.tar.gz | tar -xz
-export PATH="$PWD/hd/bin:$PATH"
-hd --help
+base=https://github.com/romangr/heap-dump-cli/releases/download/continuous
+curl -fsSLO "$base/heapdigger.tar.gz"
+curl -fsSL "$base/SHA256SUMS" | grep heapdigger.tar.gz | shasum -a 256 -c - \
+  && tar -xzf heapdigger.tar.gz   # Linux without shasum: sha256sum -c -
+export PATH="$PWD/heapdigger/bin:$PATH"
+heapdigger --help
 ```
 
 From source:
 
 ```bash
 scripts/install-mat.sh          # downloads MAT 1.17.0 (SHA-512 pinned) into ~/.m2 (MAT is not on Maven Central)
-./gradlew :cli:installDist      # → cli/build/install/hd
-export PATH="$PWD/cli/build/install/hd/bin:$PATH"
+./gradlew :cli:installDist      # → cli/build/install/heapdigger
+export PATH="$PWD/cli/build/install/heapdigger/bin:$PATH"
 ```
 
 ### Agent skill (Claude Code, Codex, GitHub Copilot)
 
-The skill uses the shared Agent Skills format (`SKILL.md`), so one skill serves all three agents. `hd` installs the
+The skill uses the shared Agent Skills format (`SKILL.md`), so one skill serves all three agents. `heapdigger` installs the
 copy bundled with it, so the skill always matches the binary:
 
 ```bash
-hd skill install                          # for every agent found in your home (~/.claude, ~/.codex, ~/.copilot)
-hd skill install --target codex           # claude | codex | copilot | all
-hd skill install --project path/to/repo   # into a repository instead (commit it to share with the team)
-hd skill status                           # installed / outdated / modified per location
-hd skill uninstall
+heapdigger skill install                          # for every agent found in your home (~/.claude, ~/.codex, ~/.copilot)
+heapdigger skill install --target codex           # claude | codex | copilot | all
+heapdigger skill install --project path/to/repo   # into a repository instead (commit it to share with the team)
+heapdigger skill status                           # installed / outdated / modified per location
+heapdigger skill uninstall
 ```
 
 | Agent | Personal | Project |
@@ -52,11 +55,11 @@ hd skill uninstall
 | Codex | `~/.codex/skills/heap-dump` | `.agents/skills/heap-dump` |
 | GitHub Copilot | `~/.copilot/skills/heap-dump` | uses `.claude/skills` or `.agents/skills` if written, else `.github/skills` |
 
-Run `hd skill install` again after upgrading hd (`hd skill status` reports `outdated`). Folders not created by hd, or
-edited after installation, are never overwritten without `--force`. The installed skill records the path of the `hd`
+Run `heapdigger skill install` again after upgrading heapdigger (`heapdigger skill status` reports `outdated`). Folders not created by heapdigger, or
+edited after installation, are never overwritten without `--force`. The installed skill records the path of the `heapdigger`
 launcher, so agents find it even when it is not on their PATH.
 
-Claude Code users can alternatively install the skill as a plugin from this repository's marketplace (the `hd` binary
+Claude Code users can alternatively install the skill as a plugin from this repository's marketplace (the `heapdigger` binary
 still has to be installed). Avoid installing both ways, or Claude sees the skill twice:
 
 ```
@@ -67,30 +70,30 @@ still has to be installed). Avoid installing both ways, or Claude sees the skill
 ## Usage
 
 ```bash
-hd open /dumps/app.hprof            # returns a session id, indexing runs in the background
-hd wait s:3fa2c1                    # until ready (re-run if still indexing)
-hd info s:3fa2c1
-hd detect s:3fa2c1
-hd dominators s:3fa2c1 --root 0x7f3a10c8 --group-by class
-hd path-to-roots s:3fa2c1 0x7f3a10c8
-hd threads s:3fa2c1 --thread worker-1 --with-locals
-hd oql s:3fa2c1 "SELECT * FROM java.util.HashMap m WHERE m.size > 100000"
-hd triage /dumps/huge.hprof.gz      # no index, constant memory
+heapdigger open /dumps/app.hprof            # returns a session id, indexing runs in the background
+heapdigger wait s:3fa2c1                    # until ready (re-run if still indexing)
+heapdigger info s:3fa2c1
+heapdigger detect s:3fa2c1
+heapdigger dominators s:3fa2c1 --root 0x7f3a10c8 --group-by class
+heapdigger path-to-roots s:3fa2c1 0x7f3a10c8
+heapdigger threads s:3fa2c1 --thread worker-1 --with-locals
+heapdigger oql s:3fa2c1 "SELECT * FROM java.util.HashMap m WHERE m.size > 100000"
+heapdigger triage /dumps/huge.hprof.gz      # no index, constant memory
 ```
 
-Add `--format table` for human-readable output. `hd <command> --help` lists all options.
+Add `--format table` for human-readable output. `heapdigger <command> --help` lists all options.
 
 ### Memory and disk
 
-The daemon's JVM options come from (highest first): `-X…` on the command line (`hd daemon start -Xmx48g`),
-`HD_JAVA_OPTS`, `daemon.jvm-opts` in `~/.hd/config.properties`, or automatic (75% of RAM). Requesting a different
-`-Xmx` than the running daemon's is an error (`DAEMON_XMX_MISMATCH`) — use `hd daemon restart -Xmx…`.
+The daemon's JVM options come from (highest first): `-X…` on the command line (`heapdigger daemon start -Xmx48g`),
+`HEAPDIGGER_JAVA_OPTS`, `daemon.jvm-opts` in `~/.heapdigger/config.properties`, or automatic (75% of RAM). Requesting a different
+`-Xmx` than the running daemon's is an error (`DAEMON_XMX_MISMATCH`) — use `heapdigger daemon restart -Xmx…`.
 
 Before indexing, `open` estimates the memory needed from the file size and fails early with `INSUFFICIENT_MEMORY`
 or `INSUFFICIENT_DISK`. Measured on a 3.6 GB dump with 90M small objects: indexing needs a heap of ~0.7× the dump
 size (87 s); reopening with existing indexes and querying worked with 0.14×; index files take ~1.4× the dump size.
 
-`~/.hd/config.properties`:
+`~/.heapdigger/config.properties`:
 
 | key | default | |
 |---|---|---|
@@ -116,12 +119,12 @@ cli ──socket──▶ daemon ──▶ analysis (views, detectors, redaction
   on a plain classpath via a non-OSGi Eclipse extension registry.
 - `analysis` — everything engine-independent: views, `JdkLayouts`, detectors (ServiceLoader), redaction.
 - `fixtures` — generates `.hprof` fixtures with known object graphs (`./gradlew :fixtures:generateFixtures`).
-- `plugins/heap-dump/skills/heap-dump/SKILL.md` — the single source of the agent skill (bundled into `hd`, the
+- `plugins/heap-dump/skills/heap-dump/SKILL.md` — the single source of the agent skill (bundled into `heapdigger`, the
   distribution and the Claude Code plugin; marketplace manifest in `.claude-plugin/marketplace.json`).
 
 Design and plan: `docs/plans/2026-11-20-heap-dump-cli.md`. Tests: `./gradlew test`.
 CI (`.github/workflows/build.yml`) builds and tests every push and pull request; pushes to `main` replace the
-`continuous` release with `hd.zip`, `hd.tar.gz` and `SHA256SUMS`.
+`continuous` release with `heapdigger.zip`, `heapdigger.tar.gz` and `SHA256SUMS`.
 
 ## License
 

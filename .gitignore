@@ -8,8 +8,8 @@ build/
 *.phd
 *.index
 *.threads
-*.hd-engine.properties
-*.hd-skill.properties
+*.heapdigger-engine.properties
+*.heapdigger-skill.properties
 
 # Downloaded / built archives (scripts/install-mat.sh downloads MAT into a temp dir)
 *.zip

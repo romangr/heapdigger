@@ -1,4 +1,4 @@
-// The `hd` command: thin picocli client that talks to (and starts) the analysis daemon.
+// The `heapdigger` command: thin picocli client that talks to (and starts) the analysis daemon.
 plugins { application }
 
 dependencies {
@@ -14,25 +14,25 @@ dependencies {
 }
 
 application {
-    applicationName = "hd"
+    applicationName = "heapdigger"
     mainClass.set("net.romangr.heapdigger.cli.Main")
     // the client only parses arguments and talks to the daemon: small heap, fast startup
     applicationDefaultJvmArgs = listOf("-Xmx64m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-Xshare:auto")
 }
 
 tasks.named<CreateStartScripts>("startScripts") {
-    optsEnvironmentVar = "HD_CLIENT_OPTS"
+    optsEnvironmentVar = "HEAPDIGGER_CLIENT_OPTS"
 }
 
 tasks.test {
     dependsOn(":fixtures:generateFixtures", "installDist")
-    systemProperty("hd.fixtures.dir", project(":fixtures").layout.buildDirectory.dir("dumps").get().asFile.absolutePath)
-    systemProperty("hd.install.dir", layout.buildDirectory.dir("install/hd").get().asFile.absolutePath)
+    systemProperty("heapdigger.fixtures.dir", project(":fixtures").layout.buildDirectory.dir("dumps").get().asFile.absolutePath)
+    systemProperty("heapdigger.install.dir", layout.buildDirectory.dir("install/heapdigger").get().asFile.absolutePath)
 }
 
 distributions {
     main {
-        distributionBaseName.set("hd")
+        distributionBaseName.set("heapdigger")
         contents {
             from(rootProject.file("LICENSE"))
             from(rootProject.file("NOTICE"))
@@ -42,14 +42,14 @@ distributions {
     }
 }
 
-// the skill ships inside cli.jar so `hd skill install` always installs the version matching the binary
+// the skill ships inside cli.jar so `heapdigger skill install` always installs the version matching the binary
 tasks.named<ProcessResources>("processResources") {
     from(rootProject.file("plugins/heap-dump/skills/heap-dump/SKILL.md")) { into("net/romangr/heapdigger/skill") }
 }
 
-// archives unpack into a stable top-level "hd/" folder; the version is in the file name only
+// archives unpack into a stable top-level "heapdigger/" folder; the version is in the file name only
 tasks.withType<AbstractArchiveTask>().matching { it.name == "distZip" || it.name == "distTar" }.configureEach {
-    eachFile { path = path.replaceFirst(Regex("^hd-[^/]+/"), "hd/") }
+    eachFile { path = path.replaceFirst(Regex("^heapdigger-[^/]+/"), "heapdigger/") }
     includeEmptyDirs = false
 }
 tasks.named<Tar>("distTar") {

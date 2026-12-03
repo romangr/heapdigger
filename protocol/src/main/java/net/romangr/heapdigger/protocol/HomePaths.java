@@ -3,15 +3,15 @@ package net.romangr.heapdigger.protocol;
 import java.nio.file.Path;
 
 /**
- * Locations under the hd home directory ({@code $HD_HOME}, default {@code ~/.hd}).
+ * Locations under the home directory ({@code $HEAPDIGGER_HOME}, default {@code ~/.heapdigger}).
  */
-public record HdPaths(Path home) {
+public record HomePaths(Path home) {
 
-    public static HdPaths fromEnvironment() {
-        String env = System.getenv("HD_HOME");
-        String prop = System.getProperty("hd.home");
-        Path home = prop != null ? Path.of(prop) : env != null ? Path.of(env) : Path.of(System.getProperty("user.home"), ".hd");
-        return new HdPaths(home.toAbsolutePath());
+    public static HomePaths fromEnvironment() {
+        String env = System.getenv(Product.ENV_HOME);
+        String prop = System.getProperty(Product.PROP_HOME);
+        Path home = prop != null ? Path.of(prop) : env != null ? Path.of(env) : Path.of(System.getProperty("user.home"), Product.HOME_DIR);
+        return new HomePaths(home.toAbsolutePath());
     }
 
     /** Unix socket paths are limited to ~104 bytes (macOS); long homes get a socket in the temp directory. */
@@ -21,7 +21,7 @@ public record HdPaths(Path home) {
             return p;
         }
         String id = Integer.toHexString(home.toString().hashCode());
-        return Path.of(System.getProperty("java.io.tmpdir"), "hd-" + id + ".sock");
+        return Path.of(System.getProperty("java.io.tmpdir"), Product.NAME + "-" + id + ".sock");
     }
 
     /** Written by the running daemon: pid, JVM options, -Xmx and its source. */

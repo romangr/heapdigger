@@ -80,7 +80,7 @@ public final class ClassLoaderDetector implements Detector {
                             loaders.size(), loaderClass, String.join(", ", names), classes.size(), sample,
                             heap.size(total).human()),
                     new Finding.Evidence(loaders.stream().limit(5).map(Addresses::hex).toList(), loaders.size(), heap.size(total)),
-                    loaders.stream().limit(2).map(l -> "hd path-to-roots {session} " + Addresses.hex(l)).toList()));
+                    loaders.stream().limit(2).map(l -> "path-to-roots {session} " + Addresses.hex(l)).toList()));
         }
         return out;
     }

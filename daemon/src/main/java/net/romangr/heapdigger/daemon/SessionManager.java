@@ -1,5 +1,6 @@
 package net.romangr.heapdigger.daemon;
 
+import net.romangr.heapdigger.protocol.Product;
 import net.romangr.heapdigger.engine.api.EngineException;
 import net.romangr.heapdigger.engine.api.HeapEngine;
 import net.romangr.heapdigger.engine.api.OpenOptions;
@@ -51,7 +52,7 @@ public final class SessionManager {
         }
     }
 
-    /** Where this dump's indexes go: configured dir, next to the dump if writable, else under ~/.hd/index. */
+    /** Where this dump's indexes go: configured dir, next to the dump if writable, else under ~/.heapdigger/index. */
     Path indexDir(Path dump, String id) {
         String sub = id.substring(2);
         if (config.indexDir() != null) return config.indexDir().resolve(sub);
@@ -62,13 +63,13 @@ public final class SessionManager {
     public synchronized Session open(Path dumpArg, boolean force) {
         Path dump = dumpArg.toAbsolutePath().normalize();
         if (!Files.isRegularFile(dump)) {
-            throw new HdException(ErrorCode.FILE_NOT_FOUND, "no such file: " + dump);
+            throw new ApiException(ErrorCode.FILE_NOT_FOUND, "no such file: " + dump);
         }
         String id;
         try {
             id = sessionId(dump);
         } catch (IOException e) {
-            throw new HdException(ErrorCode.FILE_NOT_FOUND, "cannot read " + dump + ": " + e.getMessage());
+            throw new ApiException(ErrorCode.FILE_NOT_FOUND, "cannot read " + dump + ": " + e.getMessage());
         }
         Session existing = sessions.get(id);
         if (existing != null && existing.state() != Session.State.FAILED && existing.state() != Session.State.CLOSED) {
@@ -82,15 +83,15 @@ public final class SessionManager {
         try {
             est = MemoryEstimate.of(dump, engine.hasIndex(dump, new OpenOptions(indexDir, false)), config, availableMemory());
         } catch (IOException e) {
-            throw new HdException(ErrorCode.FILE_NOT_FOUND, "cannot read " + dump + ": " + e.getMessage());
+            throw new ApiException(ErrorCode.FILE_NOT_FOUND, "cannot read " + dump + ": " + e.getMessage());
         }
         if (!force && !est.fits()) {
             Map<String, Object> details = new java.util.LinkedHashMap<>(est.describe());
             details.put("suggestions", List.of(
-                    "hd daemon restart -Xmx<size>   (if the machine has enough RAM; the estimate is conservative)",
-                    "hd triage " + dump + "   (streaming overview, constant memory)",
-                    "hd open " + dump + " --force   (try anyway; the daemon may run out of memory)"));
-            throw new HdException(ErrorCode.INSUFFICIENT_MEMORY, String.format(
+                    Product.CMD + "daemon restart -Xmx<size>   (if the machine has enough RAM; the estimate is conservative)",
+                    Product.CMD + "triage " + dump + "   (streaming overview, constant memory)",
+                    Product.CMD + "open " + dump + " --force   (try anyway; the daemon may run out of memory)"));
+            throw new ApiException(ErrorCode.INSUFFICIENT_MEMORY, String.format(
                     "opening %s needs an estimated %s but the daemon has %s available",
                     dump.getFileName(), net.romangr.heapdigger.analysis.Size.human(est.requiredBytes()), net.romangr.heapdigger.analysis.Size.human(est.availableBytes())), details);
         }
@@ -129,12 +130,12 @@ public final class SessionManager {
             long free = Files.getFileStore(existing == null ? dump.getParent() : existing).getUsableSpace();
             long need = (long) (est.uncompressedBytes() * config.indexDiskRatio());
             if (free < need) {
-                throw new HdException(ErrorCode.INSUFFICIENT_DISK, String.format(
+                throw new ApiException(ErrorCode.INSUFFICIENT_DISK, String.format(
                         "indexing %s needs about %s of free disk in %s, only %s is free", dump.getFileName(),
                         net.romangr.heapdigger.analysis.Size.human(need), dir, net.romangr.heapdigger.analysis.Size.human(free)),
                         Map.of("index_dir", dir.toString(), "required", net.romangr.heapdigger.analysis.Size.of(need), "free", net.romangr.heapdigger.analysis.Size.of(free),
-                                "suggestions", List.of("set index.dir in ~/.hd/config.properties to a larger disk",
-                                        "hd triage " + dump + "   (needs no index)")));
+                                "suggestions", List.of("set index.dir in ~/.heapdigger/config.properties to a larger disk",
+                                        Product.CMD + "triage " + dump + "   (needs no index)")));
             }
         } catch (IOException e) {
             // cannot determine: let indexing try
@@ -166,7 +167,7 @@ public final class SessionManager {
     public Session get(String id) {
         Session s = sessions.get(id);
         if (s == null || s.state() == Session.State.CLOSED) {
-            throw new HdException(ErrorCode.SESSION_NOT_FOUND, "no session " + id + " (open the dump with hd open <dump>)");
+            throw new ApiException(ErrorCode.SESSION_NOT_FOUND, "no session " + id + " (open the dump with heapdigger open <dump>)");
         }
         return s;
     }
@@ -175,10 +176,10 @@ public final class SessionManager {
     public Session ready(String id) {
         Session s = get(id);
         if (s.state() == Session.State.INDEXING) {
-            throw new HdException(ErrorCode.SESSION_NOT_READY, "session " + id + " is still indexing", s.describe());
+            throw new ApiException(ErrorCode.SESSION_NOT_READY, "session " + id + " is still indexing", s.describe());
         }
         if (s.state() == Session.State.FAILED) {
-            throw new HdException(ErrorCode.valueOf(s.describe().get("error_code").toString()),
+            throw new ApiException(ErrorCode.valueOf(s.describe().get("error_code").toString()),
                     "opening failed: " + s.describe().get("error"), s.describe());
         }
         return s;

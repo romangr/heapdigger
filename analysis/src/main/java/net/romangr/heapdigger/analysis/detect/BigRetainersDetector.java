@@ -62,8 +62,8 @@ public final class BigRetainersDetector implements Detector {
             out.add(new Finding(id(), Finding.bySize(retained, heap.usedHeap()),
                     what + " retains " + heap.size(retained).human(), explanation.toString().trim(),
                     new Finding.Evidence(addrs, 1, heap.size(retained)),
-                    List.of("hd dominators {session} --root " + Addresses.hex(acc) + " --group-by class",
-                            "hd path-to-roots {session} " + Addresses.hex(acc))));
+                    List.of("dominators {session} --root " + Addresses.hex(acc) + " --group-by class",
+                            "path-to-roots {session} " + Addresses.hex(acc))));
         }
         return out;
     }

@@ -1,5 +1,8 @@
 # heap-dump-cli (`hd`) — design and implementation plan
 
+> The `hd` command was renamed to `heapdigger` (see `2026-12-03-rename-to-heapdigger.md`). This plan keeps the
+> original names.
+
 Date: 2026-11-20
 Status: v1 implemented (steps 1–8); see "Implementation status" at the end
 

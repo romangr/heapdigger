@@ -1,6 +1,6 @@
 package net.romangr.heapdigger.daemon;
 
-import net.romangr.heapdigger.protocol.HdPaths;
+import net.romangr.heapdigger.protocol.HomePaths;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.Properties;
 
 /**
- * Settings from {@code ~/.hd/config.properties}.
+ * Settings from {@code ~/.heapdigger/config.properties}.
  *
  * @param idleTimeout shut down after this long without requests or running work
  * @param indexDir if set, all indexes go there (per-dump subdirectories); else next to the dump when writable
@@ -22,10 +22,10 @@ import java.util.Properties;
  * @param gzipExpansion assumed uncompressed/compressed size ratio for .gz dumps
  * @param maxSessions how many snapshots may be loaded at once (least recently used is closed first)
  */
-public record DaemonConfig(HdPaths paths, Duration idleTimeout, Path indexDir, double memoryRatio, double reopenRatio,
+public record DaemonConfig(HomePaths paths, Duration idleTimeout, Path indexDir, double memoryRatio, double reopenRatio,
                            double indexDiskRatio, double gzipExpansion, int maxSessions, String engine) {
 
-    public static DaemonConfig load(HdPaths paths) {
+    public static DaemonConfig load(HomePaths paths) {
         Properties p = new Properties();
         if (Files.isRegularFile(paths.config())) {
             try (InputStream in = Files.newInputStream(paths.config())) {

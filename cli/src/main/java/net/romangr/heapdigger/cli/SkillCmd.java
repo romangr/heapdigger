@@ -1,5 +1,6 @@
 package net.romangr.heapdigger.cli;
 
+import net.romangr.heapdigger.protocol.Product;
 import net.romangr.heapdigger.protocol.ErrorCode;
 import net.romangr.heapdigger.protocol.Response;
 import picocli.CommandLine.Command;
@@ -18,7 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
-/** {@code hd skill install|status|uninstall}: manage the agent skill for Claude Code, Codex and GitHub Copilot. */
+/** {@code heapdigger skill install|status|uninstall}: manage the agent skill for Claude Code, Codex and GitHub Copilot. */
 @Command(name = "skill", description = "Install the heap-dump agent skill for Claude Code, Codex and GitHub Copilot.",
         subcommands = {SkillCmd.Install.class, SkillCmd.Status.class, SkillCmd.Uninstall.class})
 final class SkillCmd {
@@ -83,9 +84,9 @@ final class SkillCmd {
         }
     }
 
-    @Command(name = "install", description = "Install or update the skill (only folders installed by hd are overwritten).")
+    @Command(name = "install", description = "Install or update the skill (only folders installed by heapdigger are overwritten).")
     static final class Install extends Sub {
-        @Option(names = "--force", description = "overwrite folders not installed by hd, or edited after installation")
+        @Option(names = "--force", description = "overwrite folders not installed by heapdigger, or edited after installation")
         boolean force;
 
         public Integer call() {
@@ -110,7 +111,7 @@ final class SkillCmd {
         }
     }
 
-    @Command(name = "status", description = "Show where the skill is installed and whether it matches this hd version.")
+    @Command(name = "status", description = "Show where the skill is installed and whether it matches this heapdigger version.")
     static final class Status extends Sub {
         public Integer call() {
             return run(() -> {
@@ -124,12 +125,12 @@ final class SkillCmd {
                 data.put("version", Main.version());
                 data.put("detected", inst.detect().stream().map(SkillInstaller.Target::id).toList());
                 data.put("locations", out);
-                return Response.ok(null, data, null, stale ? List.of("hd skill install" + (project != null ? " --project " + project : "")) : null);
+                return Response.ok(null, data, null, stale ? List.of(Product.CMD + "skill install" + (project != null ? " --project " + project : "")) : null);
             });
         }
     }
 
-    @Command(name = "uninstall", description = "Remove the skill (only folders installed by hd).")
+    @Command(name = "uninstall", description = "Remove the skill (only folders installed by heapdigger).")
     static final class Uninstall extends Sub {
         @Option(names = "--force", description = "also remove a skill edited after installation") boolean force;
 
@@ -143,7 +144,7 @@ final class SkillCmd {
     }
 
     /**
-     * How agents should run hd: a stable PATH entry if one resolves to this installation (e.g. Homebrew's symlink,
+     * How agents should run heapdigger: a stable PATH entry if one resolves to this installation (e.g. Homebrew's symlink,
      * which survives upgrades), else the launcher inside the installation, else null (running from an IDE).
      */
     static String launcher() {
@@ -152,7 +153,7 @@ final class SkillCmd {
         String path = System.getenv("PATH");
         if (path != null) {
             for (String dir : path.split(File.pathSeparator)) {
-                Path candidate = Path.of(dir, "hd");
+                Path candidate = Path.of(dir, Product.NAME);
                 try {
                     if (Files.isExecutable(candidate) && candidate.toRealPath().equals(own.toRealPath())) {
                         return candidate.toString();
@@ -165,11 +166,11 @@ final class SkillCmd {
         return own.toString();
     }
 
-    /** bin/hd of the installation this class was loaded from (lib/cli.jar → ../bin/hd). */
+    /** bin/heapdigger of the installation this class was loaded from (lib/cli.jar → ../bin/heapdigger). */
     static Path ownLauncher() {
         try {
             Path jar = Path.of(SkillCmd.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            Path bin = jar.getParent().getParent().resolve("bin").resolve("hd");
+            Path bin = jar.getParent().getParent().resolve("bin").resolve(Product.NAME);
             return Files.isExecutable(bin) ? bin.toAbsolutePath().normalize() : null;
         } catch (Exception e) {
             return null;

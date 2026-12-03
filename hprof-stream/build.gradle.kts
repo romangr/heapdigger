@@ -13,6 +13,6 @@ dependencies {
 
 tasks.test {
     dependsOn(":fixtures:generateFixtures")
-    systemProperty("hd.fixtures.dir", project(":fixtures").layout.buildDirectory.dir("dumps").get().asFile.absolutePath)
+    systemProperty("heapdigger.fixtures.dir", project(":fixtures").layout.buildDirectory.dir("dumps").get().asFile.absolutePath)
     maxHeapSize = "1g"
 }

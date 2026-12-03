@@ -52,7 +52,7 @@ jobs:
       - name: Upload distribution
         uses: actions/upload-artifact@v7
         with:
-          name: hd-distribution
+          name: heapdigger-distribution
           path: |
             cli/build/distributions/*.zip
             cli/build/distributions/*.tar.gz
@@ -70,15 +70,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: hd-distribution
+          name: heapdigger-distribution
           path: dist
 
       - name: Stable asset names and checksums
         working-directory: dist
         run: |
-          mv hd-*.zip hd.zip
-          mv hd-*.tar.gz hd.tar.gz
-          sha256sum hd.zip hd.tar.gz > SHA256SUMS
+          mv heapdigger-*.zip heapdigger.zip
+          mv heapdigger-*.tar.gz heapdigger.tar.gz
+          sha256sum heapdigger.zip heapdigger.tar.gz > SHA256SUMS
 
       - name: Replace the continuous release
         env:
@@ -89,13 +89,16 @@ jobs:
           cat > notes.md <<NOTES
           Automatic build of \`main\` at ${GITHUB_SHA::7} ($(date -u +%Y-%m-%dT%H:%MZ)). Replaced on every push; not a stable release.
 
-          Requires Java 21+. Unpack, add \`bin/\` to your PATH, then install the agent skill:
+          Requires Java 21+. Download, verify the checksum, unpack, add \`bin/\` to your PATH, then install the agent skill:
 
           \`\`\`bash
-          curl -fsSL https://github.com/${GH_REPO}/releases/download/continuous/hd.tar.gz | tar -xz
-          export PATH="\$PWD/hd/bin:\$PATH"
-          hd skill install
+          base=https://github.com/${GH_REPO}/releases/download/continuous
+          curl -fsSLO "\$base/heapdigger.tar.gz"
+          curl -fsSL "\$base/SHA256SUMS" | grep heapdigger.tar.gz | shasum -a 256 -c - \\
+            && tar -xzf heapdigger.tar.gz
+          export PATH="\$PWD/heapdigger/bin:\$PATH"
+          heapdigger skill install
           \`\`\`
           NOTES
-          gh release create continuous dist/hd.zip dist/hd.tar.gz dist/SHA256SUMS \
+          gh release create continuous dist/heapdigger.zip dist/heapdigger.tar.gz dist/SHA256SUMS \
             --target "$GITHUB_SHA" --prerelease --title "Continuous build" --notes-file notes.md

@@ -1,9 +1,10 @@
 package net.romangr.heapdigger.daemon;
 
-import net.romangr.heapdigger.protocol.HdPaths;
+import net.romangr.heapdigger.protocol.Product;
+import net.romangr.heapdigger.protocol.HomePaths;
 
 /**
- * Entry point of the daemon JVM. Started by the CLI (detached, stdout/stderr to ~/.hd/daemon.log); not meant to
+ * Entry point of the daemon JVM. Started by the CLI (detached, stdout/stderr to ~/.heapdigger/daemon.log); not meant to
  * be run by hand.
  */
 public final class DaemonMain {
@@ -12,13 +13,13 @@ public final class DaemonMain {
 
     public static void main(String[] args) throws Exception {
         ignoreHangup();
-        HdPaths paths = HdPaths.fromEnvironment();
+        HomePaths paths = HomePaths.fromEnvironment();
         Daemon daemon = new Daemon(DaemonConfig.load(paths));
         if (!daemon.start()) {
-            System.err.println("another hd daemon is already running for " + paths.home());
+            System.err.println("another heapdigger daemon is already running for " + paths.home());
             System.exit(0);
         }
-        System.err.println("hd daemon listening on " + paths.socket() + " (pid " + ProcessHandle.current().pid() + ")");
+        System.err.println(Product.NAME + " daemon listening on " + paths.socket() + " (pid " + ProcessHandle.current().pid() + ")");
         // the accept thread keeps the JVM alive
     }
 

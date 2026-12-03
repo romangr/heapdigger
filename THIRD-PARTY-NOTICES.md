@@ -1,6 +1,6 @@
 # Third-party notices
 
-The `hd` distribution (`cli/build/install/hd/lib`) bundles the following components unmodified.
+The `heapdigger` distribution (`cli/build/install/heapdigger/lib`) bundles the following components unmodified.
 
 | Component | Version | License | Source |
 |---|---|---|---|

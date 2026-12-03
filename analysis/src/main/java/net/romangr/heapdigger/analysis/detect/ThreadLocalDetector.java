@@ -90,8 +90,8 @@ public final class ThreadLocalDetector implements Detector {
             out.add(new Finding(id(), Finding.bySize(g.total, heap.usedHeap()),
                     g.threads.size() + " thread(s) keep " + e.getKey() + " in ThreadLocals (" + heap.size(g.total).human() + ")",
                     explanation, new Finding.Evidence(addrs, g.values, heap.size(g.total)),
-                    List.of("hd path-to-roots {session} " + addrs.get(0),
-                            "hd threads {session} --thread \"" + g.threads.first() + "\"")));
+                    List.of("path-to-roots {session} " + addrs.get(0),
+                            "threads {session} --thread \"" + g.threads.first() + "\"")));
         }
         return out;
     }

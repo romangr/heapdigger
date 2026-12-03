@@ -88,8 +88,8 @@ public final class DirectBuffersDetector implements Detector {
                         mappedCount == 0 ? "" : String.format(" Not counted: %,d memory-mapped file buffer(s) of %s.",
                                 mappedCount, Size.human(mapped))),
                 new Finding.Evidence(largest.stream().limit(5).map(x -> Addresses.hex(x[0])).toList(), buffers, size),
-                List.of("hd path-to-roots {session} " + Addresses.hex(largest.get(0)[0]),
-                        "hd instances {session} java.nio.DirectByteBuffer --sort retained")));
+                List.of("path-to-roots {session} " + Addresses.hex(largest.get(0)[0]),
+                        "instances {session} java.nio.DirectByteBuffer --sort retained")));
     }
 
     /**

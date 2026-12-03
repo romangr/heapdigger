@@ -1,8 +1,9 @@
 package net.romangr.heapdigger.cli;
 
+import net.romangr.heapdigger.protocol.Product;
 import com.fasterxml.jackson.databind.JsonNode;
 import net.romangr.heapdigger.protocol.ErrorCode;
-import net.romangr.heapdigger.protocol.HdPaths;
+import net.romangr.heapdigger.protocol.HomePaths;
 import net.romangr.heapdigger.protocol.Json;
 import net.romangr.heapdigger.protocol.JvmOptions;
 import net.romangr.heapdigger.protocol.Request;
@@ -26,13 +27,13 @@ final class DaemonClient {
     /** Where the effective daemon JVM options came from. */
     record JvmConfig(List<String> opts, String xmx, String source) {}
 
-    private final HdPaths paths;
+    private final HomePaths paths;
 
-    DaemonClient(HdPaths paths) {
+    DaemonClient(HomePaths paths) {
         this.paths = paths;
     }
 
-    HdPaths paths() {
+    HomePaths paths() {
         return paths;
     }
 
@@ -70,7 +71,7 @@ final class DaemonClient {
         String log = logTail();
         if (log.contains("OutOfMemoryError")) {
             return Response.error(ErrorCode.ENGINE_OOM,
-                    "the analysis daemon ran out of memory and exited; restart it with a larger -Xmx (hd daemon start -Xmx<size>)",
+                    "the analysis daemon ran out of memory and exited; restart it with a larger -Xmx (heapdigger daemon start -Xmx<size>)",
                     Map.of("log", paths.daemonLog().toString()));
         }
         return Response.error(ErrorCode.DAEMON_UNAVAILABLE, "cannot reach the analysis daemon: " + e.getMessage(),
@@ -79,10 +80,10 @@ final class DaemonClient {
 
     // ---- JVM options
 
-    /** Priority: CLI -X options, then HD_JAVA_OPTS, then config daemon.jvm-opts, then automatic sizing. */
+    /** Priority: CLI -X options, then HEAPDIGGER_JAVA_OPTS, then config daemon.jvm-opts, then automatic sizing. */
     JvmConfig resolve(List<String> cliOpts) {
         if (!cliOpts.isEmpty()) return withXmx(cliOpts, "cli");
-        String env = System.getenv("HD_JAVA_OPTS");
+        String env = System.getenv(Product.ENV_JAVA_OPTS);
         if (env != null && !env.isBlank()) return withXmx(JvmOptions.split(env), "env");
         String cfg = configValue("daemon.jvm-opts");
         if (cfg != null && !cfg.isBlank()) return withXmx(JvmOptions.split(cfg), "config");
@@ -134,7 +135,7 @@ final class DaemonClient {
         }
         if (want != have) {
             return new Response(false, null, null, null, null,
-                    List.of("hd daemon restart -Xmx" + requested.get() + "   (open sessions are dropped; indexes are kept, reopening is fast)"),
+                    List.of(Product.CMD + "daemon restart -Xmx" + requested.get() + "   (open sessions are dropped; indexes are kept, reopening is fast)"),
                     new Response.ErrorInfo(ErrorCode.DAEMON_XMX_MISMATCH.name(),
                             "the daemon is running with -Xmx" + running + " but -Xmx" + requested.get() + " was requested",
                             Map.of("running_xmx", running, "requested_xmx", requested.get(),
@@ -156,9 +157,9 @@ final class DaemonClient {
         cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         cmd.addAll(jvm.opts());
         cmd.add("-XX:+ExitOnOutOfMemoryError");
-        cmd.add("-Dhd.xmx=" + jvm.xmx());
-        cmd.add("-Dhd.xmx.source=" + jvm.source());
-        cmd.add("-Dhd.home=" + paths.home());
+        cmd.add("-D" + Product.PROP_XMX + "=" + jvm.xmx());
+        cmd.add("-D" + Product.PROP_XMX_SOURCE + "=" + jvm.source());
+        cmd.add("-D" + Product.PROP_HOME + "=" + paths.home());
         cmd.add("-cp");
         cmd.add(System.getProperty("java.class.path"));
         cmd.add("net.romangr.heapdigger.daemon.DaemonMain");
@@ -169,7 +170,7 @@ final class DaemonClient {
                     .redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")))
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(paths.daemonLog().toFile()))
                     .redirectErrorStream(true);
-            pb.environment().remove("HD_CLIENT_OPTS");
+            pb.environment().remove(Product.ENV_CLIENT_OPTS);
             p = pb.start();
         } catch (IOException e) {
             return Response.error(ErrorCode.DAEMON_UNAVAILABLE, "cannot start the daemon: " + e.getMessage(), null);

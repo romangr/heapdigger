@@ -1,5 +1,6 @@
 package net.romangr.heapdigger.cli;
 
+import net.romangr.heapdigger.protocol.Product;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import net.romangr.heapdigger.protocol.ErrorCode;
@@ -196,7 +197,7 @@ final class Output {
         }
         next.add("--offset");
         next.add(String.valueOf(p.offset() + p.limit()));
-        var page = new Response.PageInfo(p.limit(), p.offset(), p.total(), "hd " + String.join(" ", next));
+        var page = new Response.PageInfo(p.limit(), p.offset(), p.total(), Product.CMD + String.join(" ", next));
         return new Response(r.ok(), r.engine(), r.data(), page, r.truncated(), r.hints(), r.error());
     }
 }

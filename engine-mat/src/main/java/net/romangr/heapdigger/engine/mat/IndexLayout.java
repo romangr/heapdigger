@@ -19,7 +19,7 @@ import java.util.Properties;
  */
 final class IndexLayout {
 
-    private static final String MARKER_SUFFIX = "hd-engine.properties";
+    private static final String MARKER_SUFFIX = "heapdigger-engine.properties";
 
     private IndexLayout() {}
 

@@ -31,6 +31,6 @@ tasks.register<JavaExec>("generateLargeFixture") {
     mainClass.set("net.romangr.heapdigger.fixtures.FixtureMain")
     classpath = sourceSets["main"].runtimeClasspath
     val entries = (project.findProperty("entries") ?: "15000000").toString()
-    jvmArgs("-Xmx6g", "-XX:+UseParallelGC", "-Dhd.fixture.entries=$entries")
+    jvmArgs("-Xmx6g", "-XX:+UseParallelGC", "-Dheapdigger.fixture.entries=$entries")
     args("large", (project.findProperty("out") ?: layout.buildDirectory.file("large/large.hprof").get().asFile.absolutePath).toString())
 }
