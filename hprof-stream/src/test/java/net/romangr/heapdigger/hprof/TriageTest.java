@@ -53,11 +53,13 @@ class TriageTest {
                     long[] m = matByName.get(cls);
                     TriageResult.ClassRow o = ours.get(cls);
                     assertNotNull(o, scenario + ": triage misses " + cls);
-                    // MAT discards unreachable objects, triage counts everything in the file
+                    // MAT discards objects it can't reach from the dump's GC roots (e.g. interned strings only held
+                    // by the JVM's string table); triage counts everything in the file. How many depends on the
+                    // platform: up to ~8% more Strings on Windows.
                     if (cls.startsWith("net.romangr.heapdigger.fixtures.")) {
                         assertEquals(m[0], o.count(), scenario + " count of " + cls);
                     } else {
-                        assertTrue(o.count() >= m[0] && o.count() <= m[0] * 1.05 + 2,
+                        assertTrue(o.count() >= m[0] && o.count() <= m[0] * 1.15 + 2,
                                 scenario + " count of " + cls + ": mat=" + m[0] + " triage=" + o.count());
                     }
                     double matAvg = (double) m[1] / m[0];

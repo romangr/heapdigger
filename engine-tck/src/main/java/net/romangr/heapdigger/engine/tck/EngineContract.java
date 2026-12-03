@@ -381,7 +381,11 @@ public abstract class EngineContract {
                 assertEquals(bottom, path[0]);
                 assertFalse(graph.rootTypes(path[path.length - 1]).isEmpty(), "path must end at a GC root");
             }
-            assertTrue(paths.size() >= 2, "bottom is reachable through left and through right");
+            // the first step is left or right (bottom has no other referrers); engines may report only the
+            // shortest route per root, so reaching bottom via both left and right is not required
+            Map<String, Long> n = diamondNodesByName();
+            assertTrue(paths.get(0)[1] == n.get("left") || paths.get(0)[1] == n.get("right"),
+                    "bottom is referenced only by left and right");
         }
 
         @Test

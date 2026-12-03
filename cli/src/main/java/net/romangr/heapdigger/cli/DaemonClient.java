@@ -80,6 +80,9 @@ final class DaemonClient {
 
     // ---- JVM options
 
+    /** The daemon reads nothing from stdin: detach it from the terminal. */
+    private static final File NULL_DEVICE = new File(System.getProperty("os.name").startsWith("Windows") ? "NUL" : "/dev/null");
+
     /** Priority: CLI -X options, then HEAPDIGGER_JAVA_OPTS, then config daemon.jvm-opts, then automatic sizing. */
     JvmConfig resolve(List<String> cliOpts) {
         if (!cliOpts.isEmpty()) return withXmx(cliOpts, "cli");
@@ -167,7 +170,7 @@ final class DaemonClient {
         Process p;
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd)
-                    .redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")))
+                    .redirectInput(ProcessBuilder.Redirect.from(NULL_DEVICE))
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(paths.daemonLog().toFile()))
                     .redirectErrorStream(true);
             pb.environment().remove(Product.ENV_CLIENT_OPTS);
