@@ -1,5 +1,5 @@
 allprojects {
-    group = "hd"
+    group = "net.romangr.heapdigger"
     version = "0.1.0"
 }
 

@@ -15,7 +15,7 @@ dependencies {
 
 application {
     applicationName = "hd"
-    mainClass.set("hd.cli.Main")
+    mainClass.set("net.romangr.heapdigger.cli.Main")
     // the client only parses arguments and talks to the daemon: small heap, fast startup
     applicationDefaultJvmArgs = listOf("-Xmx64m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-Xshare:auto")
 }
@@ -44,7 +44,7 @@ distributions {
 
 // the skill ships inside cli.jar so `hd skill install` always installs the version matching the binary
 tasks.named<ProcessResources>("processResources") {
-    from(rootProject.file("plugins/heap-dump/skills/heap-dump/SKILL.md")) { into("hd/skill") }
+    from(rootProject.file("plugins/heap-dump/skills/heap-dump/SKILL.md")) { into("net/romangr/heapdigger/skill") }
 }
 
 // archives unpack into a stable top-level "hd/" folder; the version is in the file name only

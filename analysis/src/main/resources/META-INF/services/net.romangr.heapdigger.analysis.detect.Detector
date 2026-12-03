@@ -1,0 +1,6 @@
+net.romangr.heapdigger.analysis.detect.BigRetainersDetector
+net.romangr.heapdigger.analysis.detect.ClassLoaderDetector
+net.romangr.heapdigger.analysis.detect.CollectionsDetector
+net.romangr.heapdigger.analysis.detect.DirectBuffersDetector
+net.romangr.heapdigger.analysis.detect.DupStringsDetector
+net.romangr.heapdigger.analysis.detect.ThreadLocalDetector
