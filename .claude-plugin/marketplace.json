@@ -1,5 +1,5 @@
 {
-  "name": "heap-dump-cli",
+  "name": "heapdigger",
   "description": "Java heap dump analysis for agents",
   "owner": {
     "name": "The heapdigger Authors"

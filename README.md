@@ -1,6 +1,6 @@
 # heapdigger — heap dump analyzer for Java applications
 
-[![build](https://github.com/romangr/heap-dump-cli/actions/workflows/build.yml/badge.svg)](https://github.com/romangr/heap-dump-cli/actions/workflows/build.yml)
+[![build](https://github.com/romangr/heapdigger/actions/workflows/build.yml/badge.svg)](https://github.com/romangr/heapdigger/actions/workflows/build.yml)
 
 Command-line Java heap dump analyzer built for agents (Claude skill) and terminals, using the Eclipse Memory
 Analyzer (MAT) core as its engine — behind an engine interface, so the engine can be replaced later.
@@ -16,11 +16,11 @@ Analyzer (MAT) core as its engine — behind an engine interface, so the engine 
 
 Requires Java 21+ (macOS or Linux).
 
-The latest build of `main` is published as the [continuous release](https://github.com/romangr/heap-dump-cli/releases/tag/continuous)
+The latest build of `main` is published as the [continuous release](https://github.com/romangr/heapdigger/releases/tag/continuous)
 (replaced on every push, not a stable release):
 
 ```bash
-base=https://github.com/romangr/heap-dump-cli/releases/download/continuous
+base=https://github.com/romangr/heapdigger/releases/download/continuous
 curl -fsSLO "$base/heapdigger.tar.gz"
 curl -fsSL "$base/SHA256SUMS" | grep heapdigger.tar.gz | shasum -a 256 -c - \
   && tar -xzf heapdigger.tar.gz   # Linux without shasum: sha256sum -c -
@@ -63,8 +63,8 @@ Claude Code users can alternatively install the skill as a plugin from this repo
 still has to be installed). Avoid installing both ways, or Claude sees the skill twice:
 
 ```
-/plugin marketplace add romangr/heap-dump-cli
-/plugin install heap-dump@heap-dump-cli
+/plugin marketplace add romangr/heapdigger
+/plugin install heap-dump@heapdigger
 ```
 
 ## Usage

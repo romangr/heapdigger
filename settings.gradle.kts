@@ -1,4 +1,4 @@
-rootProject.name = "heap-dump-cli"
+rootProject.name = "heapdigger"
 
 dependencyResolutionManagement {
     repositories {

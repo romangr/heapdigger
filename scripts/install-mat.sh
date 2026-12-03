@@ -62,7 +62,7 @@ for b in "${BUNDLES[@]}"; do
   <groupId>org.eclipse.mat</groupId>
   <artifactId>$b</artifactId>
   <version>$MAT_VERSION</version>
-  <description>Eclipse Memory Analyzer $MAT_VERSION.$MAT_BUILD, installed locally by heap-dump-cli</description>
+  <description>Eclipse Memory Analyzer $MAT_VERSION.$MAT_BUILD, installed locally by heapdigger</description>
   <licenses><license><name>EPL-2.0</name><url>https://www.eclipse.org/legal/epl-2.0/</url></license></licenses>
 </project>
 EOF

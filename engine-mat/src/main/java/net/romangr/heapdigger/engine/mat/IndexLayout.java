@@ -69,7 +69,7 @@ final class IndexLayout {
         Properties p = new Properties();
         p.setProperty("engine.version", engineVersion);
         try (OutputStream out = Files.newOutputStream(prefixFile(target, MARKER_SUFFIX))) {
-            p.store(out, "written by heap-dump-cli; delete to force re-indexing");
+            p.store(out, "written by heapdigger; delete to force re-indexing");
         } catch (IOException e) {
             throw new EngineException(EngineException.Code.IO, "cannot write index marker: " + e.getMessage(), e);
         }
