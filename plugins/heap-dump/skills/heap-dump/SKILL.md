@@ -17,6 +17,9 @@ description: Analyze Java heap dumps (.hprof / .hprof.gz) with the `heapdigger` 
 - Sizes come as `{"bytes":…, "human":"4.0 GiB", "pct": 12.5}` (pct = share of used heap).
 - Check `heapdigger` is available (`heapdigger --version`). If it is not on PATH, use the launcher path noted at the end of this file
   (added by `heapdigger skill install`); otherwise ask the user to install heapdigger (see the project README).
+- On Windows, `heapdigger.bat` runs through `cmd.exe`. There, single quotes don't quote, and an unquoted `^` is
+  silently removed, so `--filter '^com\.example'` loses its anchor. Use double quotes (`--filter "^com\.example"`),
+  and rewrite the single-quoted arguments in `next` and `hints` commands, which use POSIX shell quoting, the same way.
 
 ## Workflow
 
