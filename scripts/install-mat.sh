@@ -40,7 +40,12 @@ echo "Downloading MAT $MAT_VERSION ($MAT_BUILD)..."
 curl -fL --retry 3 -o "$work/mat.zip" "https://download.eclipse.org${MAT_FILE}" \
   || curl -fL --retry 3 -o "$work/mat.zip" "https://www.eclipse.org/downloads/download.php?file=${MAT_FILE}&r=1"
 
-actual="$(shasum -a 512 "$work/mat.zip" | awk '{print $1}')"
+# shasum (macOS, most Linux) or sha512sum (coreutils, Git Bash on Windows)
+if command -v shasum >/dev/null 2>&1; then
+  actual="$(shasum -a 512 "$work/mat.zip" | awk '{print $1}')"
+else
+  actual="$(sha512sum "$work/mat.zip" | awk '{print $1}')"
+fi
 if [[ "$actual" != "$MAT_SHA512" ]]; then
   echo "SHA-512 mismatch for MAT archive" >&2
   echo "  expected: $MAT_SHA512" >&2
@@ -51,7 +56,13 @@ echo "Checksum OK"
 
 mkdir -p "$work/x"
 for b in "${BUNDLES[@]}"; do
-  unzip -q -o "$work/mat.zip" "plugins/${b}_${MAT_VERSION}.${MAT_BUILD}.jar" -d "$work/x"
+  entry="plugins/${b}_${MAT_VERSION}.${MAT_BUILD}.jar"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "$work/mat.zip" "$entry" -d "$work/x"
+  else
+    # no unzip (e.g. Git Bash on Windows): the JDK's jar tool extracts zip files too
+    (cd "$work/x" && jar xf "$work/mat.zip" "$entry")
+  fi
   dir="$GROUP_DIR/$b/$MAT_VERSION"
   mkdir -p "$dir"
   cp "$work/x/plugins/${b}_${MAT_VERSION}.${MAT_BUILD}.jar" "$dir/$b-$MAT_VERSION.jar"

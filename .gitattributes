@@ -1,0 +1,5 @@
+# Keep LF everywhere (also on Windows checkouts) so bundled resources such as SKILL.md are byte-identical;
+# Windows batch files need CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary

@@ -40,8 +40,15 @@ class CliEndToEndTest {
         }
     }
 
+    static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
+
+    /** The installed launcher: bin/heapdigger, or bin/heapdigger.bat on Windows. */
+    static Path launcher() {
+        return Path.of(System.getProperty("heapdigger.install.dir"), "bin", WINDOWS ? Product.NAME + ".bat" : Product.NAME);
+    }
+
     Result heapdigger(String... args) throws Exception {
-        Path bin = Path.of(System.getProperty("heapdigger.install.dir"), "bin", "heapdigger");
+        Path bin = launcher();
         List<String> cmd = new ArrayList<>();
         cmd.add(bin.toString());
         cmd.addAll(List.of(args));
@@ -241,14 +248,15 @@ class CliEndToEndTest {
     @Test
     void launcherIsNamedAfterTheProduct() {
         Path bin = Path.of(System.getProperty("heapdigger.install.dir"), "bin");
-        assertTrue(Files.isExecutable(bin.resolve(Product.NAME)), "bin/" + Product.NAME);
+        assertTrue(Files.isRegularFile(bin.resolve(Product.NAME)) && Files.isRegularFile(bin.resolve(Product.NAME + ".bat")),
+                "bin/" + Product.NAME + " and bin/" + Product.NAME + ".bat");
+        assertTrue(WINDOWS || Files.isExecutable(bin.resolve(Product.NAME)), "bin/" + Product.NAME + " is executable");
         assertFalse(Files.exists(bin.resolve("hd")), "the old hd launcher must not be installed");
     }
 
     @Test
     void versionFromManifest() throws Exception {
-        Path bin = Path.of(System.getProperty("heapdigger.install.dir"), "bin", "heapdigger");
-        Process p = new ProcessBuilder(bin.toString(), "--version").redirectErrorStream(true).start();
+        Process p = new ProcessBuilder(launcher().toString(), "--version").redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes()).trim();
         p.waitFor();
         assertTrue(out.matches("heapdigger \\d+\\.\\d+\\.\\d+.*"), out);
