@@ -164,7 +164,7 @@ class AnalysisTest {
         assertTrue(r.engineNative());
         assertFalse(r.isRoot());
         int paths = r.paths().stream().mapToInt(PathsView.PathGroup::count).sum();
-        assertTrue(paths >= 2);
+        assertTrue(paths >= 2, () -> "expected paths via left and right, got: " + r.paths());
         for (var g : r.paths()) {
             var steps = g.path();
             assertEquals(Addresses.hex(d.get("bottom")), steps.get(0).obj().addr());

@@ -86,7 +86,8 @@ jobs:
         run: scripts/install-mat.sh
 
       - name: Build and test
-        run: ./gradlew build
+        # --continue: report every failing module, not just the first
+        run: ./gradlew build --continue
 
       - name: Upload test reports
         if: failure()
